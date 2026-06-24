@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Appointment Converter</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;background:#f0f2f5;color:#1a1a1a;min-height:100vh;padding:2rem 1rem}
+.container{max-width:860px;margin:0 auto}
+.page-header{margin-bottom:1.75rem}
+.page-header h1{font-size:22px;font-weight:600;color:#111;display:flex;align-items:center;gap:10px}
+.page-header p{font-size:13px;color:#888;margin-top:4px;margin-left:34px}
+.card{background:#fff;border-radius:12px;border:1px solid #e5e5e5;padding:1.5rem;margin-bottom:1.25rem}
+.section-label{font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
+
+/* Drop zone */
+.drop-zone{border:2px dashed #d0d0d0;border-radius:10px;padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s}
+.drop-zone:hover,.drop-zone.drag{border-color:#4f7ef7;background:#f0f4ff}
+.drop-zone .icon{font-size:36px;display:block;margin-bottom:8px}
+.drop-zone p{font-size:14px;color:#555}
+.drop-zone span{font-size:12px;color:#aaa;margin-top:4px;display:block}
+#file-input{display:none}
+
+/* File info bar */
+.file-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.file-bar strong{font-size:14px;font-weight:500}
+.badge{font-size:11px;padding:3px 10px;border-radius:20px;background:#e8f5e9;color:#2e7d32;font-weight:600}
+
+/* Preview table */
+.tbl-wrap{overflow-x:auto;max-height:200px;overflow-y:auto;border:1px solid #efefef;border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:#f9f9f9;padding:8px 10px;text-align:left;font-weight:600;color:#555;position:sticky;top:0;white-space:nowrap;border-bottom:1px solid #efefef}
+td{padding:6px 10px;border-top:1px solid #f3f3f3;color:#222;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:#fafafa}
+
+/* Mapping grid */
+.map-grid{display:grid;grid-template-columns:1fr 28px 1fr;gap:8px 6px;align-items:center}
+.map-target{font-size:12px;padding:8px 12px;background:#eef2ff;color:#3730a3;border-radius:6px;font-weight:600;display:flex;align-items:center;gap:6px}
+.map-target small{font-weight:400;font-size:10px;color:#6366f1;opacity:0.8}
+.map-arrow{text-align:center;color:#bbb;font-size:16px}
+select.map-sel{font-size:12px;padding:7px 8px;border-radius:6px;border:1px solid #ddd;background:#fff;color:#222;width:100%;cursor:pointer}
+select.map-sel:focus{outline:none;border-color:#4f7ef7}
+select.map-sel.matched{border-color:#86efac;background:#f0fdf4}
+
+/* Required indicator */
+.req{color:#e53e3e;margin-left:2px}
+
+/* Actions */
+.actions{display:flex;gap:10px;margin-top:1.5rem}
+.btn{flex:1;padding:11px;border-radius:8px;border:1px solid #ddd;background:#fff;color:#333;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:500;transition:background 0.12s}
+.btn:hover{background:#f5f5f5}
+.btn.primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.btn.primary:hover{background:#333}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+
+/* Status */
+.status{margin-top:1rem;font-size:13px;padding:10px 14px;border-radius:8px;display:none}
+.status.success{background:#e8f5e9;color:#2e7d32}
+.status.error{background:#fdecea;color:#c62828}
+.status.info{background:#e3f2fd;color:#1565c0}
+
+/* Tips */
+.tips{font-size:12px;color:#888;margin-top:10px;line-height:1.6}
+.tips b{color:#555}
+
+/* Target cols legend */
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.legend-chip{font-size:11px;padding:3px 9px;background:#f3f4f6;border-radius:20px;color:#555;border:1px solid #e5e5e5}
+.legend-chip.req-chip{background:#fff5f5;border-color:#fecaca;color:#c53030}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="page-header">
+    <h1>📅 Appointment Converter</h1>
+    <p>Upload any appointment file → map columns manually → download as Sample-Appointment format</p>
+  </div>
+
+  <!-- Step 1: Upload -->
+  <div class="card">
+    <div class="section-label">Step 1 — Upload your file</div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <span class="icon">📂</span>
+      <p>Drop your file here, or click to browse</p>
+      <span>Supports .xlsx, .xls, .csv — any platform export</span>
+    </div>
+    <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
+  </div>
+
+  <!-- Step 2: Preview -->
+  <div class="card" id="preview-card" style="display:none">
+    <div class="section-label">Step 2 — Preview your file</div>
+    <div class="file-bar">
+      <strong id="file-name"></strong>
+      <span class="badge" id="row-count"></span>
+    </div>
+    <div class="tbl-wrap">
+      <table id="preview-table"></table>
+    </div>
+    <div class="tips" id="col-list"></div>
+  </div>
+
+  <!-- Step 3: Map columns -->
+  <div class="card" id="map-card" style="display:none">
+    <div class="section-label">Step 3 — Map columns to Sample-Appointment format</div>
+    <p style="font-size:12px;color:#888;margin-bottom:14px">For each target column, select which column from your file matches. Leave blank if not available.</p>
+    <div class="map-grid" id="map-grid"></div>
+    <div class="actions">
+      <button class="btn" onclick="resetTool()">↺ Reset</button>
+      <button class="btn primary" id="btn-convert" onclick="doConvert()">⬇ Download converted file</button>
+    </div>
+    <div class="status" id="status"></div>
+  </div>
+
+</div>
+
+<script>
+const TARGET_COLS = [
+  { key:'Date',               label:'Date',                required:true,  hint:'Appointment date' },
+  { key:'StartTime',          label:'StartTime',           required:true,  hint:'Start time' },
+  { key:'EndTime',            label:'EndTime',             required:false, hint:'End time' },
+  { key:'Service',            label:'Service',             required:true,  hint:'Service name' },
+  { key:'ServiceProvider',    label:'ServiceProvider',     required:true,  hint:'Staff / therapist name' },
+  { key:'AppointmentNotes',   label:'AppointmentNotes',    required:false, hint:'Notes / comments' },
+  { key:'Client',             label:'Client',              required:true,  hint:'Client full name' },
+  { key:'Status',             label:'Status',              required:false, hint:'show / cancel / no-show' },
+  { key:'Duration',           label:'Duration',            required:false, hint:'Duration in minutes' },
+  { key:'Cost',               label:'Cost',                required:false, hint:'Service price' },
+  { key:'Phone',              label:'Phone',               required:false, hint:'Client phone' },
+  { key:'Email',              label:'Email',               required:false, hint:'Client email' },
+  { key:'TransactionType',    label:'TransactionType',     required:false, hint:'Payment type' },
+  { key:'PreviousSoftwareID', label:'PreviousSoftwareID',  required:false, hint:'Original ID from source system' },
+];
+
+let parsedData = [], sourceHeaders = [];
+
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
+fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+
+function handleFile(file) {
+  if (!file) return;
+  showStatus('Reading file...', 'info');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type:'array', cellDates:true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, { header:1, raw:false, dateNF:'YYYY-MM-DD' });
+      if (!rows.length) { showStatus('File is empty.', 'error'); return; }
+      sourceHeaders = rows[0].map(h => String(h || '').trim()).filter(h => h !== '');
+      parsedData = rows.slice(1).filter(r => r.some(c => c !== '' && c != null));
+      document.getElementById('file-name').textContent = file.name;
+      document.getElementById('row-count').textContent = parsedData.length.toLocaleString() + ' rows';
+      renderPreview();
+      renderMapping();
+      document.getElementById('preview-card').style.display = '';
+      document.getElementById('map-card').style.display = '';
+      document.getElementById('drop-zone').style.display = 'none';
+      document.getElementById('status').style.display = 'none';
+    } catch(err) { showStatus('Could not read file: ' + err.message, 'error'); }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function renderPreview() {
+  const tbl = document.getElementById('preview-table');
+  let html = '<thead><tr>' + sourceHeaders.map(h => `<th>${escHtml(h)}</th>`).join('') + '</tr></thead><tbody>';
+  parsedData.slice(0, 6).forEach(row => {
+    html += '<tr>' + sourceHeaders.map((_, i) => `<td title="${escHtml(String(row[i]||''))}">${escHtml(String(row[i]||''))}</td>`).join('') + '</tr>';
+  });
+  tbl.innerHTML = html + '</tbody>';
+  document.getElementById('col-list').innerHTML = '<b>Detected columns:</b> ' + sourceHeaders.map(h => `<span style="background:#f3f4f6;padding:1px 7px;border-radius:4px;margin:0 2px;font-size:11px">${escHtml(h)}</span>`).join('');
+}
+
+// Smart auto-match: normalize both sides, try exact then partial
+function autoMatch(targetKey) {
+  const aliases = {
+    Date:               ['date','appointmentdate','apptdate','bookingdate','scheduledate','starton','visitdate','servicedate','apptday'],
+    StartTime:          ['starttime','start','time','begintime','from','startat','startsat','appointmenttime','appttime','scheduledstart'],
+    EndTime:            ['endtime','end','endsat','to','endat','finishat','finishtime','scheduledend'],
+    Service:            ['service','servicename','treatment','item','servicetitle','serviceitem','treatmentname','procedurename'],
+    ServiceProvider:    ['serviceprovider','provider','staff','employee','therapist','stylist','technician','staffname','employeename','providername','assignedto','worker','operator','practitioner'],
+    AppointmentNotes:   ['appointmentnotes','notes','note','comments','comment','remarks','internalnotes','clientnotes','additionalnotes'],
+    Client:             ['client','clientname','customer','customername','guest','clientfullname','guestname','patientname','membername','fullname'],
+    Status:             ['status','apptstate','state','appointmentstatus','appointmentstate','bookingstatus','result'],
+    Duration:           ['duration','mins','minutes','length','durationminutes','serviceduration','timelength'],
+    Cost:               ['cost','price','amount','total','charge','servicecost','serviceprice','totalprice','totalamount','fee'],
+    Phone:              ['phone','phonenumber','mobile','cell','contact','clientphone','mobilephone','telephone','cellphone'],
+    Email:              ['email','emailaddress','mail','clientemail','emailid'],
+    TransactionType:    ['transactiontype','paymenttype','type','payment','paymentmethod','billtype'],
+    PreviousSoftwareID: ['previoussoftwareid','id','apptid','appointmentid','externalid','uid','appointmentservicerecordid','recordid','bookingid','reservationid','sourceid'],
+  };
+  const list = aliases[targetKey] || [];
+  // exact normalized match
+  for (let h of sourceHeaders) {
+    const hc = h.toLowerCase().replace(/[^a-z0-9]/g,'');
+    if (list.includes(hc)) return h;
+  }
+  // partial match — target word appears in header
+  const tWord = targetKey.toLowerCase();
+  for (let h of sourceHeaders) {
+    const hc = h.toLowerCase().replace(/[^a-z0-9]/g,'');
+    if (hc.includes(tWord)) return h;
+  }
+  return '';
+}
+
+function renderMapping() {
+  const grid = document.getElementById('map-grid');
+  grid.innerHTML = '';
+  TARGET_COLS.forEach(col => {
+    const match = autoMatch(col.key);
+    // Target label
+    const d = document.createElement('div');
+    d.className = 'map-target';
+    d.innerHTML = `${col.label}${col.required ? '<span class="req">*</span>' : ''}<small>${col.hint}</small>`;
+    // Arrow
+    const a = document.createElement('div');
+    a.className = 'map-arrow';
+    a.textContent = '←';
+    // Dropdown
+    const sel = document.createElement('select');
+    sel.className = 'map-sel' + (match ? ' matched' : '');
+    sel.id = 'map_' + col.key;
+    sel.innerHTML = '<option value="">— not mapped —</option>' +
+      sourceHeaders.map(h => `<option value="${escAttr(h)}"${h===match?' selected':''}>${escHtml(h)}</option>`).join('');
+    sel.addEventListener('change', () => { sel.classList.toggle('matched', !!sel.value); });
+    grid.appendChild(d); grid.appendChild(a); grid.appendChild(sel);
+  });
+}
+
+function formatDate(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
+  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  // Excel serial
+  if (/^\d{5}$/.test(s)) {
+    const d = new Date(Math.round((parseFloat(s) - 25569)*86400*1000));
+    return d.toISOString().substring(0,10);
+  }
+  return s;
+}
+
+function formatTime(val) {
+  if (!val) return '';
+  const s = String(val).trim();
+  const m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if (!m) return s;
+  let h = parseInt(m[1]), min = m[2], ampm = m[4];
+  if (ampm) {
+    if (ampm.toUpperCase()==='PM' && h!==12) h+=12;
+    if (ampm.toUpperCase()==='AM' && h===12) h=0;
+  }
+  return `${String(h).padStart(2,'0')}:${min}:00`;
+}
+
+function normalizeStatus(val) {
+  const s = String(val).toLowerCase().trim();
+  if (['final','completed','done','kept','fulfilled','show','arrived','complete'].includes(s)) return 'show';
+  if (['cancelled','canceled','cancel','cancellation'].includes(s)) return 'cancel';
+  if (['noshow','no-show','no show','missed','absent'].includes(s)) return 'noshow';
+  if (['booked','scheduled','confirmed','pending','upcoming','new'].includes(s)) return 'show';
+  return val;
+}
+
+function getVal(row, colKey) {
+  const sel = document.getElementById('map_' + colKey);
+  if (!sel || !sel.value) return '';
+  const idx = sourceHeaders.indexOf(sel.value);
+  return idx >= 0 ? String(row[idx] ?? '') : '';
+}
+
+function doConvert() {
+  if (!parsedData.length) return;
+  // Validate required
+  const missing = TARGET_COLS.filter(c => c.required && !document.getElementById('map_'+c.key)?.value);
+  if (missing.length) {
+    showStatus('Please map required fields: ' + missing.map(c=>c.label).join(', '), 'error');
+    return;
+  }
+  const wb = XLSX.utils.book_new();
+  const headers = TARGET_COLS.map(c => c.key);
+  const outRows = [headers];
+  parsedData.forEach(row => {
+    outRows.push(headers.map(col => {
+      let val = getVal(row, col);
+      if (col==='Date') return formatDate(val);
+      if (col==='StartTime'||col==='EndTime') return formatTime(val);
+      if (col==='Status') return normalizeStatus(val);
+      return val;
+    }));
+  });
+  const ws = XLSX.utils.aoa_to_sheet(outRows);
+  ws['!cols'] = headers.map(c => ({ wch: Math.max(c.length+2, 14) }));
+  XLSX.utils.book_append_sheet(wb, ws, 'Appointments');
+  XLSX.writeFile(wb, 'Sample-Appointment-converted.xlsx');
+  showStatus('✓ ' + parsedData.length.toLocaleString() + ' rows converted and downloaded successfully.', 'success');
+}
+
+function resetTool() {
+  parsedData = []; sourceHeaders = [];
+  document.getElementById('preview-card').style.display = 'none';
+  document.getElementById('map-card').style.display = 'none';
+  document.getElementById('drop-zone').style.display = '';
+  document.getElementById('status').style.display = 'none';
+  fileInput.value = '';
+}
+
+function showStatus(msg, type) {
+  const s = document.getElementById('status');
+  s.textContent = msg; s.className = 'status ' + type; s.style.display = 'block';
+}
+
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s) { return String(s).replace(/"/g,'&quot;'); }
+</script>
+</body>
+</html>
