@@ -14,28 +14,20 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;ba
 .page-header p{font-size:13px;color:#888;margin-top:4px;margin-left:34px}
 .card{background:#fff;border-radius:12px;border:1px solid #e5e5e5;padding:1.5rem;margin-bottom:1.25rem}
 .section-label{font-size:11px;font-weight:700;color:#999;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px}
-
-/* Drop zone */
 .drop-zone{border:2px dashed #d0d0d0;border-radius:10px;padding:2.5rem 1.5rem;text-align:center;cursor:pointer;transition:border-color 0.15s,background 0.15s}
 .drop-zone:hover,.drop-zone.drag{border-color:#4f7ef7;background:#f0f4ff}
 .drop-zone .icon{font-size:36px;display:block;margin-bottom:8px}
 .drop-zone p{font-size:14px;color:#555}
 .drop-zone span{font-size:12px;color:#aaa;margin-top:4px;display:block}
 #file-input{display:none}
-
-/* File info bar */
 .file-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .file-bar strong{font-size:14px;font-weight:500}
 .badge{font-size:11px;padding:3px 10px;border-radius:20px;background:#e8f5e9;color:#2e7d32;font-weight:600}
-
-/* Preview table */
 .tbl-wrap{overflow-x:auto;max-height:200px;overflow-y:auto;border:1px solid #efefef;border-radius:8px}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th{background:#f9f9f9;padding:8px 10px;text-align:left;font-weight:600;color:#555;position:sticky;top:0;white-space:nowrap;border-bottom:1px solid #efefef}
 td{padding:6px 10px;border-top:1px solid #f3f3f3;color:#222;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
 tr:hover td{background:#fafafa}
-
-/* Mapping grid */
 .map-grid{display:grid;grid-template-columns:1fr 28px 1fr;gap:8px 6px;align-items:center}
 .map-target{font-size:12px;padding:8px 12px;background:#eef2ff;color:#3730a3;border-radius:6px;font-weight:600;display:flex;align-items:center;gap:6px}
 .map-target small{font-weight:400;font-size:10px;color:#6366f1;opacity:0.8}
@@ -43,286 +35,388 @@ tr:hover td{background:#fafafa}
 select.map-sel{font-size:12px;padding:7px 8px;border-radius:6px;border:1px solid #ddd;background:#fff;color:#222;width:100%;cursor:pointer}
 select.map-sel:focus{outline:none;border-color:#4f7ef7}
 select.map-sel.matched{border-color:#86efac;background:#f0fdf4}
-
-/* Required indicator */
+select.map-sel.partial{border-color:#fcd34d;background:#fffbeb}
 .req{color:#e53e3e;margin-left:2px}
-
-/* Actions */
+.match-score{font-size:10px;margin-left:4px;padding:1px 5px;border-radius:4px;font-weight:600}
+.match-high{background:#d1fae5;color:#065f46}
+.match-med{background:#fef3c7;color:#92400e}
 .actions{display:flex;gap:10px;margin-top:1.5rem}
 .btn{flex:1;padding:11px;border-radius:8px;border:1px solid #ddd;background:#fff;color:#333;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:500;transition:background 0.12s}
 .btn:hover{background:#f5f5f5}
 .btn.primary{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
 .btn.primary:hover{background:#333}
-.btn:disabled{opacity:0.4;cursor:not-allowed}
-
-/* Status */
 .status{margin-top:1rem;font-size:13px;padding:10px 14px;border-radius:8px;display:none}
 .status.success{background:#e8f5e9;color:#2e7d32}
 .status.error{background:#fdecea;color:#c62828}
 .status.info{background:#e3f2fd;color:#1565c0}
-
-/* Tips */
-.tips{font-size:12px;color:#888;margin-top:10px;line-height:1.6}
-.tips b{color:#555}
-
-/* Target cols legend */
-.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.legend-chip{font-size:11px;padding:3px 9px;background:#f3f4f6;border-radius:20px;color:#555;border:1px solid #e5e5e5}
-.legend-chip.req-chip{background:#fff5f5;border-color:#fecaca;color:#c53030}
+.match-summary{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.match-pill{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600}
+.pill-green{background:#d1fae5;color:#065f46}
+.pill-yellow{background:#fef3c7;color:#92400e}
+.pill-gray{background:#f3f4f6;color:#6b7280}
 </style>
 </head>
 <body>
 <div class="container">
-
   <div class="page-header">
     <h1>📅 Appointment Converter</h1>
-    <p>Upload any appointment file → map columns manually → download as Sample-Appointment format</p>
+    <p>Upload any appointment file → auto-map columns → download as Sample-Appointment format</p>
   </div>
 
-  <!-- Step 1: Upload -->
   <div class="card">
     <div class="section-label">Step 1 — Upload your file</div>
     <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <span class="icon">📂</span>
       <p>Drop your file here, or click to browse</p>
-      <span>Supports .xlsx, .xls, .csv — any platform export</span>
+      <span>Supports .xlsx, .xls, .csv — Vagaro, Boulevard, Booker, Booksy, any platform</span>
     </div>
     <input type="file" id="file-input" accept=".xlsx,.xls,.csv">
   </div>
 
-  <!-- Step 2: Preview -->
   <div class="card" id="preview-card" style="display:none">
-    <div class="section-label">Step 2 — Preview your file</div>
+    <div class="section-label">Step 2 — Preview</div>
     <div class="file-bar">
       <strong id="file-name"></strong>
       <span class="badge" id="row-count"></span>
     </div>
-    <div class="tbl-wrap">
-      <table id="preview-table"></table>
-    </div>
-    <div class="tips" id="col-list"></div>
+    <div class="tbl-wrap"><table id="preview-table"></table></div>
   </div>
 
-  <!-- Step 3: Map columns -->
   <div class="card" id="map-card" style="display:none">
-    <div class="section-label">Step 3 — Map columns to Sample-Appointment format</div>
-    <p style="font-size:12px;color:#888;margin-bottom:14px">For each target column, select which column from your file matches. Leave blank if not available.</p>
+    <div class="section-label">Step 3 — Column mapping</div>
+    <div class="match-summary" id="match-summary"></div>
+    <p style="font-size:12px;color:#888;margin-bottom:14px">🟢 Auto-matched &nbsp; 🟡 Partial match — verify &nbsp; ⬜ Not found — select manually</p>
     <div class="map-grid" id="map-grid"></div>
     <div class="actions">
       <button class="btn" onclick="resetTool()">↺ Reset</button>
-      <button class="btn primary" id="btn-convert" onclick="doConvert()">⬇ Download converted file</button>
+      <button class="btn primary" onclick="doConvert()">⬇ Download converted file</button>
     </div>
     <div class="status" id="status"></div>
   </div>
-
 </div>
 
 <script>
 const TARGET_COLS = [
-  { key:'Date',               label:'Date',                required:true,  hint:'Appointment date' },
-  { key:'StartTime',          label:'StartTime',           required:true,  hint:'Start time' },
-  { key:'EndTime',            label:'EndTime',             required:false, hint:'End time' },
-  { key:'Service',            label:'Service',             required:true,  hint:'Service name' },
-  { key:'ServiceProvider',    label:'ServiceProvider',     required:true,  hint:'Staff / therapist name' },
-  { key:'AppointmentNotes',   label:'AppointmentNotes',    required:false, hint:'Notes / comments' },
-  { key:'Client',             label:'Client',              required:true,  hint:'Client full name' },
-  { key:'Status',             label:'Status',              required:false, hint:'show / cancel / no-show' },
-  { key:'Duration',           label:'Duration',            required:false, hint:'Duration in minutes' },
-  { key:'Cost',               label:'Cost',                required:false, hint:'Service price' },
-  { key:'Phone',              label:'Phone',               required:false, hint:'Client phone' },
-  { key:'Email',              label:'Email',               required:false, hint:'Client email' },
-  { key:'TransactionType',    label:'TransactionType',     required:false, hint:'Payment type' },
-  { key:'PreviousSoftwareID', label:'PreviousSoftwareID',  required:false, hint:'Original ID from source system' },
+  { key:'Date',               label:'Date',             required:true,  hint:'Appointment date',
+    keywords:['date','appt','appointment','booking','schedule','visit','service','start','day','when'] },
+  { key:'StartTime',          label:'StartTime',        required:true,  hint:'Start time',
+    keywords:['start','begin','from','time','at','scheduled','open'] },
+  { key:'EndTime',            label:'EndTime',          required:false, hint:'End time',
+    keywords:['end','finish','close','until','to','complete'] },
+  { key:'Service',            label:'Service',          required:true,  hint:'Service name',
+    keywords:['service','treatment','procedure','item','menu','offering','name','type'] },
+  { key:'ServiceProvider',    label:'ServiceProvider',  required:true,  hint:'Staff / therapist',
+    keywords:['staff','provider','therapist','stylist','technician','employee','worker','operator','practitioner','assigned','by','performed','who','specialist','artist'] },
+  { key:'AppointmentNotes',   label:'AppointmentNotes', required:false, hint:'Notes / comments',
+    keywords:['note','comment','remark','detail','info','message','description','special','request','additional','internal'] },
+  { key:'Client',             label:'Client',           required:true,  hint:'Client full name',
+    keywords:['client','customer','guest','patient','member','consumer','name','person','full','first','last'] },
+  { key:'Status',             label:'Status',           required:false, hint:'show / cancel',
+    keywords:['status','state','result','outcome','condition','disposition','booking'] },
+  { key:'Duration',           label:'Duration',         required:false, hint:'Duration in minutes',
+    keywords:['duration','minute','min','length','time','long','period','span'] },
+  { key:'Cost',               label:'Cost',             required:false, hint:'Service price',
+    keywords:['cost','price','amount','total','charge','fee','revenue','net','tip','tax','pay'] },
+  { key:'Phone',              label:'Phone',            required:false, hint:'Client phone',
+    keywords:['phone','mobile','cell','telephone','contact','number','tel','sms'] },
+  { key:'Email',              label:'Email',            required:false, hint:'Client email',
+    keywords:['email','mail','address','contact'] },
+  { key:'TransactionType',    label:'TransactionType',  required:false, hint:'Payment type',
+    keywords:['transaction','payment','pay','method','type','mode','tender'] },
+  { key:'PreviousSoftwareID', label:'PreviousSoftwareID', required:false, hint:'Original record ID',
+    keywords:['id','record','booking','appointment','external','source','previous','software','uid','key','reference','number','no'] },
 ];
 
-let parsedData = [], sourceHeaders = [];
+// Negative keywords — if a header contains these, deprioritize for certain targets
+const NEGATIVE = {
+  Date: ['time','hour','minute','second'],
+  StartTime: ['date','day','end','finish'],
+  EndTime: ['date','day','start','begin'],
+  Cost: ['note','comment','remark','description'],
+  Phone: ['email','mail'],
+  Email: ['phone','mobile','cell'],
+};
 
-const dropZone = document.getElementById('drop-zone');
-const fileInput = document.getElementById('file-input');
+let parsedData=[], sourceHeaders=[];
 
-dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag'); });
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag'));
-dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('drag'); handleFile(e.dataTransfer.files[0]); });
-fileInput.addEventListener('change', e => handleFile(e.target.files[0]));
+const dropZone=document.getElementById('drop-zone');
+const fileInput=document.getElementById('file-input');
+dropZone.addEventListener('dragover',e=>{e.preventDefault();dropZone.classList.add('drag');});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('drag');handleFile(e.dataTransfer.files[0]);});
+fileInput.addEventListener('change',e=>handleFile(e.target.files[0]));
 
-function handleFile(file) {
-  if (!file) return;
-  showStatus('Reading file...', 'info');
-  const reader = new FileReader();
-  reader.onload = e => {
-    try {
-      const wb = XLSX.read(e.target.result, { type:'array', cellDates:true });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(ws, { header:1, raw:false, dateNF:'YYYY-MM-DD' });
-      if (!rows.length) { showStatus('File is empty.', 'error'); return; }
-      sourceHeaders = rows[0].map(h => String(h || '').trim()).filter(h => h !== '');
-      parsedData = rows.slice(1).filter(r => r.some(c => c !== '' && c != null));
-      document.getElementById('file-name').textContent = file.name;
-      document.getElementById('row-count').textContent = parsedData.length.toLocaleString() + ' rows';
+function handleFile(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:false,dateNF:'YYYY-MM-DD'});
+      if(!rows.length){showStatus('File is empty.','error');return;}
+      sourceHeaders=rows[0].map(h=>String(h||'').trim()).filter(h=>h!=='');
+      parsedData=rows.slice(1).filter(r=>r.some(c=>c!==''&&c!=null));
+      document.getElementById('file-name').textContent=file.name;
+      document.getElementById('row-count').textContent=parsedData.length.toLocaleString()+' rows';
       renderPreview();
       renderMapping();
-      document.getElementById('preview-card').style.display = '';
-      document.getElementById('map-card').style.display = '';
-      document.getElementById('drop-zone').style.display = 'none';
-      document.getElementById('status').style.display = 'none';
-    } catch(err) { showStatus('Could not read file: ' + err.message, 'error'); }
+      document.getElementById('preview-card').style.display='';
+      document.getElementById('map-card').style.display='';
+      document.getElementById('drop-zone').style.display='none';
+    }catch(err){showStatus('Could not read file: '+err.message,'error');}
   };
   reader.readAsArrayBuffer(file);
 }
 
-function renderPreview() {
-  const tbl = document.getElementById('preview-table');
-  let html = '<thead><tr>' + sourceHeaders.map(h => `<th>${escHtml(h)}</th>`).join('') + '</tr></thead><tbody>';
-  parsedData.slice(0, 6).forEach(row => {
-    html += '<tr>' + sourceHeaders.map((_, i) => `<td title="${escHtml(String(row[i]||''))}">${escHtml(String(row[i]||''))}</td>`).join('') + '</tr>';
-  });
-  tbl.innerHTML = html + '</tbody>';
-  document.getElementById('col-list').innerHTML = '<b>Detected columns:</b> ' + sourceHeaders.map(h => `<span style="background:#f3f4f6;padding:1px 7px;border-radius:4px;margin:0 2px;font-size:11px">${escHtml(h)}</span>`).join('');
-}
+function normalize(s){return s.toLowerCase().replace(/[^a-z0-9]/g,' ').replace(/\s+/g,' ').trim();}
 
-// Smart auto-match: normalize both sides, try exact then partial
-function autoMatch(targetKey) {
-  const aliases = {
-    Date:               ['date','appointmentdate','apptdate','bookingdate','scheduledate','starton','visitdate','servicedate','apptday'],
-    StartTime:          ['starttime','start','time','begintime','from','startat','startsat','appointmenttime','appttime','scheduledstart'],
-    EndTime:            ['endtime','end','endsat','to','endat','finishat','finishtime','scheduledend'],
-    Service:            ['service','servicename','treatment','item','servicetitle','serviceitem','treatmentname','procedurename'],
-    ServiceProvider:    ['serviceprovider','provider','staff','employee','therapist','stylist','technician','staffname','employeename','providername','assignedto','worker','operator','practitioner'],
-    AppointmentNotes:   ['appointmentnotes','notes','note','comments','comment','remarks','internalnotes','clientnotes','additionalnotes'],
-    Client:             ['client','clientname','customer','customername','guest','clientfullname','guestname','patientname','membername','fullname'],
-    Status:             ['status','apptstate','state','appointmentstatus','appointmentstate','bookingstatus','result'],
-    Duration:           ['duration','mins','minutes','length','durationminutes','serviceduration','timelength'],
-    Cost:               ['cost','price','amount','total','charge','servicecost','serviceprice','totalprice','totalamount','fee'],
-    Phone:              ['phone','phonenumber','mobile','cell','contact','clientphone','mobilephone','telephone','cellphone'],
-    Email:              ['email','emailaddress','mail','clientemail','emailid'],
-    TransactionType:    ['transactiontype','paymenttype','type','payment','paymentmethod','billtype'],
-    PreviousSoftwareID: ['previoussoftwareid','id','apptid','appointmentid','externalid','uid','appointmentservicerecordid','recordid','bookingid','reservationid','sourceid'],
-  };
-  const list = aliases[targetKey] || [];
-  // exact normalized match
-  for (let h of sourceHeaders) {
-    const hc = h.toLowerCase().replace(/[^a-z0-9]/g,'');
-    if (list.includes(hc)) return h;
+function scoreMatch(header, targetCol){
+  const h = normalize(header);
+  const hWords = h.split(' ');
+  const keywords = targetCol.keywords;
+  const negatives = NEGATIVE[targetCol.key] || [];
+  
+  // Negative check — if header has negative words, penalize heavily
+  let negPenalty = 0;
+  for(let n of negatives){
+    if(h.includes(n)) negPenalty += 30;
   }
-  // partial match — target word appears in header
-  const tWord = targetKey.toLowerCase();
-  for (let h of sourceHeaders) {
-    const hc = h.toLowerCase().replace(/[^a-z0-9]/g,'');
-    if (hc.includes(tWord)) return h;
+
+  let score = 0;
+
+  // Exact full match — highest score
+  const targetNorm = normalize(targetCol.key);
+  if(h === targetNorm) return 100 - negPenalty;
+
+  // Header contains exact target key
+  if(h.includes(targetNorm)) score = Math.max(score, 85);
+
+  // Keyword scoring
+  for(let kw of keywords){
+    if(h === kw) score = Math.max(score, 90);
+    else if(h.startsWith(kw+' ') || h.endsWith(' '+kw)) score = Math.max(score, 75);
+    else if(h.includes(kw)) score = Math.max(score, 60);
+    // partial word match
+    else {
+      for(let hw of hWords){
+        if(hw.startsWith(kw) || kw.startsWith(hw)) score = Math.max(score, 40);
+      }
+    }
   }
-  return '';
+
+  // Special handling for combined fields like "Date & Time"
+  if(targetCol.key==='Date' && h.includes('date')) score = Math.max(score, 70);
+  if(targetCol.key==='StartTime' && (h.includes('start')&&h.includes('time'))) score = Math.max(score, 90);
+  if(targetCol.key==='EndTime' && (h.includes('end')&&h.includes('time'))) score = Math.max(score, 90);
+  if(targetCol.key==='StartTime' && h.includes('start')) score = Math.max(score, 75);
+  if(targetCol.key==='EndTime' && h.includes('end')) score = Math.max(score, 75);
+
+  return Math.max(0, score - negPenalty);
 }
 
-function renderMapping() {
-  const grid = document.getElementById('map-grid');
-  grid.innerHTML = '';
-  TARGET_COLS.forEach(col => {
-    const match = autoMatch(col.key);
-    // Target label
-    const d = document.createElement('div');
-    d.className = 'map-target';
-    d.innerHTML = `${col.label}${col.required ? '<span class="req">*</span>' : ''}<small>${col.hint}</small>`;
-    // Arrow
-    const a = document.createElement('div');
-    a.className = 'map-arrow';
-    a.textContent = '←';
-    // Dropdown
-    const sel = document.createElement('select');
-    sel.className = 'map-sel' + (match ? ' matched' : '');
-    sel.id = 'map_' + col.key;
-    sel.innerHTML = '<option value="">— not mapped —</option>' +
-      sourceHeaders.map(h => `<option value="${escAttr(h)}"${h===match?' selected':''}>${escHtml(h)}</option>`).join('');
-    sel.addEventListener('change', () => { sel.classList.toggle('matched', !!sel.value); });
-    grid.appendChild(d); grid.appendChild(a); grid.appendChild(sel);
+function smartMatch(targetCol){
+  let best='', bestScore=0;
+  const used = getUsedHeaders(targetCol.key);
+  
+  for(let h of sourceHeaders){
+    if(used.has(h)) continue; // don't reuse already matched headers
+    const s = scoreMatch(h, targetCol);
+    if(s > bestScore){ bestScore=s; best=h; }
+  }
+  
+  // Only return match if score is decent
+  if(bestScore >= 40) return {header: best, score: bestScore};
+  return {header:'', score:0};
+}
+
+// Track which headers are already matched to avoid duplicates
+function getUsedHeaders(excludeKey){
+  const used = new Set();
+  for(let col of TARGET_COLS){
+    if(col.key===excludeKey) continue;
+    const sel=document.getElementById('map_'+col.key);
+    if(sel&&sel.value) used.add(sel.value);
+  }
+  return used;
+}
+
+function renderPreview(){
+  const tbl=document.getElementById('preview-table');
+  let html='<thead><tr>'+sourceHeaders.map(h=>`<th>${esc(h)}</th>`).join('')+'</tr></thead><tbody>';
+  parsedData.slice(0,5).forEach(row=>{
+    html+='<tr>'+sourceHeaders.map((_,i)=>`<td title="${esc(String(row[i]||''))}">${esc(String(row[i]||''))}</td>`).join('')+'</tr>';
   });
+  tbl.innerHTML=html+'</tbody>';
 }
 
-function formatDate(val) {
-  if (!val) return '';
-  const s = String(val).trim();
-  if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.substring(0,10);
-  const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
-  // Excel serial
-  if (/^\d{5}$/.test(s)) {
-    const d = new Date(Math.round((parseFloat(s) - 25569)*86400*1000));
+function renderMapping(){
+  const grid=document.getElementById('map-grid');
+  grid.innerHTML='';
+  
+  // First pass: compute all matches
+  const matches={};
+  const usedHeaders=new Set();
+  
+  for(let col of TARGET_COLS){
+    let best='', bestScore=0;
+    for(let h of sourceHeaders){
+      if(usedHeaders.has(h)) continue;
+      const s=scoreMatch(h,col);
+      if(s>bestScore){bestScore=s;best=h;}
+    }
+    if(bestScore>=40){
+      matches[col.key]={header:best,score:bestScore};
+      usedHeaders.add(best);
+    } else {
+      matches[col.key]={header:'',score:0};
+    }
+  }
+
+  // Count matches
+  let high=0,med=0,none=0;
+  for(let col of TARGET_COLS){
+    const m=matches[col.key];
+    if(m.score>=70) high++;
+    else if(m.score>=40) med++;
+    else none++;
+  }
+  
+  // Summary pills
+  document.getElementById('match-summary').innerHTML=
+    `<span class="match-pill pill-green">🟢 ${high} auto-matched</span>`+
+    `<span class="match-pill pill-yellow">🟡 ${med} partial</span>`+
+    `<span class="match-pill pill-gray">⬜ ${none} not found</span>`;
+
+  // Render rows
+  for(let col of TARGET_COLS){
+    const m=matches[col.key];
+    const isHigh=m.score>=70;
+    const isMed=m.score>=40&&m.score<70;
+
+    const d=document.createElement('div');
+    d.className='map-target';
+    d.innerHTML=`${col.label}${col.required?'<span class="req">*</span>':''}<small>${col.hint}</small>`;
+
+    const a=document.createElement('div');
+    a.className='map-arrow';
+    a.textContent='←';
+
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;align-items:center;gap:6px';
+
+    const sel=document.createElement('select');
+    sel.className='map-sel'+(isHigh?' matched':isMed?' partial':'');
+    sel.id='map_'+col.key;
+    sel.innerHTML='<option value="">— not mapped —</option>'+
+      sourceHeaders.map(h=>`<option value="${escA(h)}"${h===m.header?' selected':''}>${esc(h)}</option>`).join('');
+    sel.addEventListener('change',()=>{
+      sel.className='map-sel'+(sel.value?' matched':'');
+    });
+
+    // Score badge
+    if(m.score>0){
+      const badge=document.createElement('span');
+      badge.className='match-score '+(isHigh?'match-high':'match-med');
+      badge.textContent=m.score+'%';
+      wrap.appendChild(sel);
+      wrap.appendChild(badge);
+    } else {
+      wrap.appendChild(sel);
+    }
+
+    grid.appendChild(d);
+    grid.appendChild(a);
+    grid.appendChild(wrap);
+  }
+}
+
+function formatDate(val){
+  if(!val)return'';
+  const s=String(val).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.substring(0,10);
+  const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if(m)return`${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;
+  // MM-DD-YYYY
+  const m2=s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})/);
+  if(m2)return`${m2[3]}-${m2[1].padStart(2,'0')}-${m2[2].padStart(2,'0')}`;
+  if(/^\d{5}$/.test(s)){
+    const d=new Date(Math.round((parseFloat(s)-25569)*86400*1000));
     return d.toISOString().substring(0,10);
   }
+  // Try to extract date from datetime string like "2026-01-24 10:00:00"
+  const m3=s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if(m3)return m3[1];
   return s;
 }
 
-function formatTime(val) {
-  if (!val) return '';
-  const s = String(val).trim();
-  const m = s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
-  if (!m) return s;
-  let h = parseInt(m[1]), min = m[2], ampm = m[4];
-  if (ampm) {
-    if (ampm.toUpperCase()==='PM' && h!==12) h+=12;
-    if (ampm.toUpperCase()==='AM' && h===12) h=0;
+function formatTime(val){
+  if(!val)return'';
+  const s=String(val).trim();
+  const m=s.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+  if(!m)return s;
+  let h=parseInt(m[1]),min=m[2],ampm=m[4];
+  if(ampm){
+    if(ampm.toUpperCase()==='PM'&&h!==12)h+=12;
+    if(ampm.toUpperCase()==='AM'&&h===12)h=0;
   }
-  return `${String(h).padStart(2,'0')}:${min}:00`;
+  return`${String(h).padStart(2,'0')}:${min}:00`;
 }
 
-function normalizeStatus(val) {
-  const s = String(val).toLowerCase().trim();
-  if (['final','completed','done','kept','fulfilled','show','arrived','complete'].includes(s)) return 'show';
-  if (['cancelled','canceled','cancel','cancellation'].includes(s)) return 'cancel';
-  if (['noshow','no-show','no show','missed','absent'].includes(s)) return 'noshow';
-  if (['booked','scheduled','confirmed','pending','upcoming','new'].includes(s)) return 'show';
+function normalizeStatus(val){
+  const s=String(val).toLowerCase().trim();
+  if(['final','completed','done','kept','fulfilled','show','arrived','complete','confirmed','booked','scheduled','pending','upcoming','new'].includes(s))return'show';
+  if(['cancelled','canceled','cancel','cancellation'].includes(s))return'cancel';
+  if(['noshow','no-show','no show','missed','absent'].includes(s))return'noshow';
   return val;
 }
 
-function getVal(row, colKey) {
-  const sel = document.getElementById('map_' + colKey);
-  if (!sel || !sel.value) return '';
-  const idx = sourceHeaders.indexOf(sel.value);
-  return idx >= 0 ? String(row[idx] ?? '') : '';
+function getVal(row,colKey){
+  const sel=document.getElementById('map_'+colKey);
+  if(!sel||!sel.value)return'';
+  const idx=sourceHeaders.indexOf(sel.value);
+  return idx>=0?String(row[idx]??''):'';
 }
 
-function doConvert() {
-  if (!parsedData.length) return;
-  // Validate required
-  const missing = TARGET_COLS.filter(c => c.required && !document.getElementById('map_'+c.key)?.value);
-  if (missing.length) {
-    showStatus('Please map required fields: ' + missing.map(c=>c.label).join(', '), 'error');
-    return;
-  }
-  const wb = XLSX.utils.book_new();
-  const headers = TARGET_COLS.map(c => c.key);
-  const outRows = [headers];
-  parsedData.forEach(row => {
-    outRows.push(headers.map(col => {
-      let val = getVal(row, col);
-      if (col==='Date') return formatDate(val);
-      if (col==='StartTime'||col==='EndTime') return formatTime(val);
-      if (col==='Status') return normalizeStatus(val);
+function doConvert(){
+  if(!parsedData.length)return;
+  const missing=TARGET_COLS.filter(c=>c.required&&!document.getElementById('map_'+c.key)?.value);
+  if(missing.length){showStatus('Please map required fields: '+missing.map(c=>c.label).join(', '),'error');return;}
+  const wb=XLSX.utils.book_new();
+  const headers=TARGET_COLS.map(c=>c.key);
+  const outRows=[headers];
+  parsedData.forEach(row=>{
+    outRows.push(headers.map(col=>{
+      let val=getVal(row,col);
+      if(col==='Date')return formatDate(val);
+      if(col==='StartTime'||col==='EndTime')return formatTime(val);
+      if(col==='Status')return normalizeStatus(val);
       return val;
     }));
   });
-  const ws = XLSX.utils.aoa_to_sheet(outRows);
-  ws['!cols'] = headers.map(c => ({ wch: Math.max(c.length+2, 14) }));
-  XLSX.utils.book_append_sheet(wb, ws, 'Appointments');
-  XLSX.writeFile(wb, 'Sample-Appointment-converted.xlsx');
-  showStatus('✓ ' + parsedData.length.toLocaleString() + ' rows converted and downloaded successfully.', 'success');
+  const ws=XLSX.utils.aoa_to_sheet(outRows);
+  ws['!cols']=headers.map(c=>({wch:Math.max(c.length+2,14)}));
+  XLSX.utils.book_append_sheet(wb,ws,'Appointments');
+  XLSX.writeFile(wb,'Sample-Appointment-converted.xlsx');
+  showStatus('✓ '+parsedData.length.toLocaleString()+' rows converted and downloaded!','success');
 }
 
-function resetTool() {
-  parsedData = []; sourceHeaders = [];
-  document.getElementById('preview-card').style.display = 'none';
-  document.getElementById('map-card').style.display = 'none';
-  document.getElementById('drop-zone').style.display = '';
-  document.getElementById('status').style.display = 'none';
-  fileInput.value = '';
+function resetTool(){
+  parsedData=[];sourceHeaders=[];
+  document.getElementById('preview-card').style.display='none';
+  document.getElementById('map-card').style.display='none';
+  document.getElementById('drop-zone').style.display='';
+  document.getElementById('status').style.display='none';
+  fileInput.value='';
 }
 
-function showStatus(msg, type) {
-  const s = document.getElementById('status');
-  s.textContent = msg; s.className = 'status ' + type; s.style.display = 'block';
+function showStatus(msg,type){
+  const s=document.getElementById('status');
+  s.textContent=msg;s.className='status '+type;s.style.display='block';
 }
 
-function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function escAttr(s) { return String(s).replace(/"/g,'&quot;'); }
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function escA(s){return String(s).replace(/"/g,'&quot;');}
 </script>
 </body>
 </html>
